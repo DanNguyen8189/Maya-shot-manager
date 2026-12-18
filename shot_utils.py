@@ -6,6 +6,7 @@ import maya.api.OpenMaya as om
 from datetime import datetime, timezone
 import getpass
 
+from pathlib import Path
 
 REPO_PATH = os.environ["MAYA_REPO"]
 META_EXT = "meta"
@@ -31,13 +32,13 @@ def get_resolved_shot_dir_path():
 
 def get_resolved_file_path(file_name, extension):
     if file_name:
-        return "{0}/{1}.{2}".format(get_resolved_shot_dir_path(), file_name, extension)
+        return "{0}/{1}/{1}.{2}".format(get_resolved_shot_dir_path(), file_name, extension)
 
     return ""
 
 def get_unresolved_file_path(file_name, extension):
     if file_name:
-        return "shots/{0}.{1}".format(file_name, extension)
+        return "shots/{0}/{0}.{1}".format(file_name, extension)
 
     return ""
 
@@ -70,8 +71,13 @@ def save_shot(file_name, file_type="mayaAscii"):
         references.append(ref_data)
 
     shot_data["references"] = references
+    print("what")
 
     shot_path = get_resolved_file_path(file_name, extension)
+    shot_path2 = Path(shot_path)
+    # Create parent directories if they don't exist
+    shot_path2.parent.mkdir(parents=True, exist_ok=True)
+
     cmds.file(rename=shot_path)
     cmds.file(save=True, type=file_type)
 
@@ -101,18 +107,40 @@ def get_shot_list():
     ext_length = len(ext)
 
     shot_list = []
-    shot_dir_path = get_resolved_shot_dir_path()
+    # shot_dir_path = get_resolved_shot_dir_path()
+    shot_dir = Path(get_resolved_shot_dir_path())
+    if not shot_dir.exists():
+        om.MGlobal.displayError(
+            "Shots directory does not exist: {0}".format(shot_dir)
+        )
+        return []
 
-    if os.path.exists(shot_dir_path):
-        for f in os.listdir(shot_dir_path):
-            if f.endswith(ext):
-                shot_name = f[:-ext_length]
-                shot_path = "{0}/{1}".format(shot_dir_path, f)
-                shot_list.append([shot_name, shot_path])
-    else:
-        om.MGlobal.displayError("Shots directory does not exist: {0}".format(shot_dir_path))
+    return [
+        [meta_file.stem, str(meta_file)]
+        for meta_file in shot_dir.glob("*/*.meta")
+        if meta_file.is_file()
+    ]
 
-    return shot_list
+# def get_shot_list():
+#     shot_list = []
+#     shot_dir = Path(get_resolved_shot_dir_path())
+#     if not shot_dir.exists():
+#         om.MGlobal.displayError(
+#             "Shots directory does not exist: {0}".format(shot_dir)
+#         )
+#         return []
+#     return [
+#         f.name for f in shot_dir.iterdir() if f.is_dir()
+#     ]
+
+# def get_shot_versions(base_shot_name):
+
+#     shot_list = []
+#     shot_dir_path = get_resolved_shot_dir_path()
+#     if os.path.exists(shot_dir_path):
+#         for f in os.listdir(shot_dir_path):
+#             if f.startswith(shot_dir_path + base_shot_name):
+
 
 
 if __name__ == "__main__":
