@@ -102,36 +102,36 @@ def load_shot(file_path, loaded_ref_nodes=[], force_overwrite=False):
         cmds.file(loadReference=ref_node)
     return True
 
-def get_shot_list():
-    ext = ".{0}".format(META_EXT)
-    ext_length = len(ext)
-
-    shot_list = []
-    # shot_dir_path = get_resolved_shot_dir_path()
-    shot_dir = Path(get_resolved_shot_dir_path())
-    if not shot_dir.exists():
-        om.MGlobal.displayError(
-            "Shots directory does not exist: {0}".format(shot_dir)
-        )
-        return []
-
-    return [
-        [meta_file.stem, str(meta_file)]
-        for meta_file in shot_dir.glob("*/*.meta")
-        if meta_file.is_file()
-    ]
-
 # def get_shot_list():
+#     ext = ".{0}".format(META_EXT)
+#     ext_length = len(ext)
+
 #     shot_list = []
+#     # shot_dir_path = get_resolved_shot_dir_path()
 #     shot_dir = Path(get_resolved_shot_dir_path())
 #     if not shot_dir.exists():
 #         om.MGlobal.displayError(
 #             "Shots directory does not exist: {0}".format(shot_dir)
 #         )
 #         return []
+
 #     return [
-#         f.name for f in shot_dir.iterdir() if f.is_dir()
+#         [meta_file.stem, str(meta_file)]
+#         for meta_file in shot_dir.glob("*/*.meta")
+#         if meta_file.is_file()
 #     ]
+
+def get_shot_list():
+    shot_list = []
+    shot_dir = Path(get_resolved_shot_dir_path())
+    if not shot_dir.exists():
+        om.MGlobal.displayError(
+            "Shots directory does not exist: {0}".format(shot_dir)
+        )
+        return []
+    shot_list = [f.name for f in shot_dir.iterdir() if f.is_dir()]
+    print(shot_list)
+    return shot_list
 
 # def get_shot_versions(base_shot_name):
 

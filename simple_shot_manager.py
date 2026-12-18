@@ -158,6 +158,12 @@ class CheckOutWidget(QtWidgets.QWidget):
         shot_select_layout.addWidget(QtWidgets.QLabel("Shot: "))
         shot_select_layout.addWidget(self.shot_select_cmb)
 
+        self.version_select_cmb = QtWidgets.QComboBox()
+        version_select_layout = QtWidgets.QHBoxLayout()
+        version_select_layout.addStretch()
+        version_select_layout.addWidget(QtWidgets.QLabel("Version: "))
+        version_select_layout.addWidget(self.version_select_cmb)
+
         self.force_overwrite_cb = QtWidgets.QCheckBox("Force Overwrite")
         overwrite_layout = QtWidgets.QHBoxLayout()
         overwrite_layout.addStretch()
@@ -176,12 +182,16 @@ class CheckOutWidget(QtWidgets.QWidget):
         main_layout = QtWidgets.QVBoxLayout(self)
         main_layout.setSpacing(2)
         main_layout.addLayout(shot_select_layout)
+        main_layout.addLayout(version_select_layout)
         main_layout.addWidget(ref_grp_box)
         main_layout.addLayout(overwrite_layout)
         main_layout.addStretch()
         main_layout.addLayout(btn_layout)
 
-        self.shot_select_cmb.currentTextChanged.connect(self.update_selected_shot_meta)
+        self.shot_select_cmb.currentTextChanged.connect(self.refresh_versions)
+        self.version_select_cmb.currentIndexChanged.connect(self.update_selected_shot_meta)
+
+        # self.shot_select_cmb.currentTextChanged.connect(self.update_selected_shot_meta)
         self.check_out_btn.clicked.connect(self.load_shot)
 
         #populate drop down of shot lists initially
@@ -196,16 +206,33 @@ class CheckOutWidget(QtWidgets.QWidget):
 
         shot_list = shot_utils.get_shot_list()
         for shot in shot_list:
-            self.shot_select_cmb.addItem(shot[0], shot[1])
+            # self.shot_select_cmb.addItem(shot[0], shot[1])
+            self.shot_select_cmb.addItem(shot)
 
         self.shot_select_cmb.setCurrentText(current_text)
         self.shot_select_cmb.blockSignals(False)
 
+        self.refresh_versions()
+        # self.update_selected_shot_meta()
+
+    def refresh_versions(self):
+        shot_name = self.shot_select_cmb.currentText()
+
+        self.version_select_cmb.blockSignals(True)
+        self.version_select_cmb.clear()
+
+        if shot_name:
+            shot_dir = Path(shot_utils.get_resolved_shot_dir_path()) / shot_name
+            for meta_file in sorted(shot_dir.glob("*.meta")):
+                self.version_select_cmb.addItem(meta_file.stem, str(meta_file))
+
+        self.version_select_cmb.blockSignals(False)
         self.update_selected_shot_meta()
 
     # when a different shot is selected, updates the ref list and loaded states on ui
     def update_selected_shot_meta(self):
-        file_path = self.shot_select_cmb.currentData()
+        # file_path = self.shot_select_cmb.currentData()
+        file_path = self.version_select_cmb.currentData()
         if not file_path:
             return
 
@@ -229,7 +256,8 @@ class CheckOutWidget(QtWidgets.QWidget):
 
     #called when checkout button is clicked
     def load_shot(self):
-        file_path = self.shot_select_cmb.currentData()
+        # file_path = self.shot_select_cmb.currentData()
+        file_path = self.version_select_cmb.currentData()
         force_overwrite = self.force_overwrite_cb.isChecked()
 
         loaded_ref_nodes = []
