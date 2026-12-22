@@ -5,6 +5,7 @@ import maya.cmds as cmds
 import maya.api.OpenMaya as om
 from datetime import datetime, timezone
 import getpass
+import tempfile
 
 from pathlib import Path
 
@@ -49,7 +50,7 @@ def save_shot(shot_name, file_type="mayaAscii"):
     shot_dir_path = get_resolved_shot_dir_path()
     if not os.path.exists(shot_dir_path):
         om.MGlobal.displayError("Shots directory does not exist: {0}".format(shot_dir_path))
-        return
+        return None
 
     if file_type != "mayaAscii":
         file_type = "mayaBinary"
@@ -66,31 +67,68 @@ def save_shot(shot_name, file_type="mayaAscii"):
         "saved_at" : datetime.now(timezone.utc).isoformat()
     }
 
-    ref_nodes = cmds.ls(references=True)
-    references = []
-    for ref_node in ref_nodes:
-        ref_data = {
-            "ref_node": ref_node,
-            "loaded": cmds.referenceQuery(ref_node, isLoaded=True)
-        }
+    try: 
+        ref_nodes = cmds.ls(references=True) or [] #cmds.ls returns None if empty
+        references = []
+        for ref_node in ref_nodes:
+            ref_data = {
+                "ref_node": ref_node,
+                "loaded": cmds.referenceQuery(ref_node, isLoaded=True)
+            }
 
-        references.append(ref_data)
+            references.append(ref_data)
 
-    shot_data["references"] = references
+        shot_data["references"] = references
+    except RuntimeError as e:
+        cmds.warning(f"Failed to gather scene references: {e}")
+        return None
 
 
     file_path = get_resolved_file_path(file_name, extension)
-    shot_path2 = Path(file_path)
+    file_path2 = Path(file_path)
+    
     # Create parent directories if they don't exist
-    shot_path2.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        file_path2.parent.mkdir(parents=True, exist_ok=True)
+    except OSError as e:
+        cmds.warning(f"Failed to create directory for shot: {e}")
+        return None
 
-    cmds.file(rename=file_path)
-    cmds.file(save=True, type=file_type)
+    # write Maya scene file
+    try:    
+        cmds.file(rename=file_path)
+        cmds.file(save=True, type=file_type)
+    except RuntimeError as e:
+        cmds.warning(f"Failed to save scene in maya: {e}")
+        return None
 
+    #meta file handling
     meta_file_path = get_resolved_file_path(file_name, META_EXT)
-    write_json(meta_file_path, shot_data)
+    try:
+        fd, tmp_path = tempfile.mkstemp(
+            dir=Path(meta_file_path).parent,
+            suffix=".tmp",
+        )
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            json.dump(shot_data, f, indent=4, ensure_ascii=False)
+            f.flush()
+            os.fsync(f.fileno())  # Force data to disk before renaming
+        # Atomically replace the target file once writing succeeds
+        os.replace(tmp_path, meta_file_path)
+        # write_json(meta_file_path, shot_data)
+    except (OSError, TypeError, ValueError) as e:
+        cmds.warning(f"Failed to save scene metadata: {e}. However, scene exists at {0}".format(file_path))
+        return None
+    finally:
+        if tmp_path is not None:
+            try:
+                os.remove(tmp_path)
+            except FileNotFoundError:
+                pass
+            except OSError as e:
+                cmds.warning(f"Failed to remove temporary metadata file: {e}")
 
-    om.MGlobal.displayInfo("Shot Saved: {0}".format(file_path))
+    return file_path
 
 def load_shot(file_path, loaded_ref_nodes=[], force_overwrite=False):
     if cmds.file(q=True, modified=True) and not force_overwrite:

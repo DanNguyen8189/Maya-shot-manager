@@ -6,6 +6,7 @@ from shiboken6 import wrapInstance
 
 import maya.cmds as cmds
 import maya.OpenMayaUI as omui
+import maya.api.OpenMaya as om
 
 from pathlib import Path
 
@@ -142,8 +143,11 @@ class CheckInWidget(QtWidgets.QWidget):
         if not shot_name:
             return
 
-        shot_utils.save_shot(shot_name, self.get_file_type())
-        self.update_resolved_path()
+        saved_shot = shot_utils.save_shot(shot_name, self.get_file_type())
+        if saved_shot is not None:
+            self.update_resolved_path()
+            # self.resolved_path_label.setText(saved_shot)
+            om.MGlobal.displayInfo("Shot Saved: {0}".format(saved_shot))
 
     def get_file_type(self):
         #file type determined by which radio button checked
@@ -238,7 +242,7 @@ class CheckOutWidget(QtWidgets.QWidget):
 
         self.version_select_cmb.blockSignals(False)
         self.update_selected_shot_meta()
-        shot_utils.get_shot_versions(shot_name)
+        shot_utils.get_all_shot_versions(shot_name)
 
     # when a different shot is selected, updates the ref list and loaded states on ui
     def update_selected_shot_meta(self):
