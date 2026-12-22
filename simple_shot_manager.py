@@ -7,6 +7,8 @@ from shiboken6 import wrapInstance
 import maya.cmds as cmds
 import maya.OpenMayaUI as omui
 
+from pathlib import Path
+
 import os
 
 # makes sure the right shot_utils file is discoverable by maya when using the 
@@ -228,6 +230,7 @@ class CheckOutWidget(QtWidgets.QWidget):
 
         self.version_select_cmb.blockSignals(False)
         self.update_selected_shot_meta()
+        shot_utils.get_shot_versions(shot_name)
 
     # when a different shot is selected, updates the ref list and loaded states on ui
     def update_selected_shot_meta(self):

@@ -32,17 +32,20 @@ def get_resolved_shot_dir_path():
 
 def get_resolved_file_path(file_name, extension):
     if file_name:
-        return "{0}/{1}/{1}.{2}".format(get_resolved_shot_dir_path(), file_name, extension)
+        return "{0}/{1}/{2}.{3}".format(get_resolved_shot_dir_path(), get_base_shot_name(file_name), file_name, extension)
 
     return ""
 
 def get_unresolved_file_path(file_name, extension):
     if file_name:
-        return "shots/{0}/{0}.{1}".format(file_name, extension)
+        return "shots/{0}/{1}.{2}".format(get_base_shot_name(file_name), file_name, extension)
 
     return ""
 
-def save_shot(file_name, file_type="mayaAscii"):
+# def get_shot_version(file_name):
+
+
+def save_shot(shot_name, file_type="mayaAscii"):
     shot_dir_path = get_resolved_shot_dir_path()
     if not os.path.exists(shot_dir_path):
         om.MGlobal.displayError("Shots directory does not exist: {0}".format(shot_dir_path))
@@ -52,9 +55,12 @@ def save_shot(file_name, file_type="mayaAscii"):
         file_type = "mayaBinary"
 
     extension = get_extension_from_type(file_type)
+    version = get_new_shot_version(shot_name)
+    file_name = shot_name + "_" + version
 
     shot_data = {
-        "shot_name": file_name,
+        "shot_name": shot_name,
+        "version": version,
         "unresolved_path": get_unresolved_file_path(file_name, extension),
         "author": getpass.getuser(),
         "saved_at" : datetime.now(timezone.utc).isoformat()
@@ -71,20 +77,20 @@ def save_shot(file_name, file_type="mayaAscii"):
         references.append(ref_data)
 
     shot_data["references"] = references
-    print("what")
 
-    shot_path = get_resolved_file_path(file_name, extension)
-    shot_path2 = Path(shot_path)
+
+    file_path = get_resolved_file_path(file_name, extension)
+    shot_path2 = Path(file_path)
     # Create parent directories if they don't exist
     shot_path2.parent.mkdir(parents=True, exist_ok=True)
 
-    cmds.file(rename=shot_path)
+    cmds.file(rename=file_path)
     cmds.file(save=True, type=file_type)
 
     meta_file_path = get_resolved_file_path(file_name, META_EXT)
     write_json(meta_file_path, shot_data)
 
-    om.MGlobal.displayInfo("Shot Saved: {0}".format(shot_path))
+    om.MGlobal.displayInfo("Shot Saved: {0}".format(file_path))
 
 def load_shot(file_path, loaded_ref_nodes=[], force_overwrite=False):
     if cmds.file(q=True, modified=True) and not force_overwrite:
@@ -133,19 +139,31 @@ def get_shot_list():
     print(shot_list)
     return shot_list
 
-# def get_shot_versions(base_shot_name):
+def get_all_shot_versions(shot_name):
+    versions = []
+    if shot_name:
+        shot_dir = Path(get_resolved_shot_dir_path()) / shot_name
+        for meta_file in sorted(shot_dir.glob("*.meta")):
+            versions.append(meta_file.stem.rsplit("_", 1)[-1])
+    print("Versions: ", versions)
+    return versions
 
-#     shot_list = []
-#     shot_dir_path = get_resolved_shot_dir_path()
-#     if os.path.exists(shot_dir_path):
-#         for f in os.listdir(shot_dir_path):
-#             if f.startswith(shot_dir_path + base_shot_name):
+#return new version
+def get_new_shot_version(shot_name):
+    versions = get_all_shot_versions(shot_name)
+    if len(versions) == 0:
+        return "v001"
+    else:
+        return "v" + str(int(versions[-1][1:]) + 1).zfill(3)
 
+def get_base_shot_name(file_name):
+    return file_name.rsplit("_", 1)[0]
 
 
 if __name__ == "__main__":
-    for shot in get_shot_list():
-        print(shot)
+    print(get_new_shot_version("test_scene2"))
+    # for shot in get_shot_list():
+    #     print(shot)
 
 
 
