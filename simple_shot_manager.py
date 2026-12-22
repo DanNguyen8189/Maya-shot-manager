@@ -74,6 +74,8 @@ class ShotManagerUi(QtWidgets.QDialog):
         #refresh shot list whenever user switches to the checkout tab
         if index == 0:
             self.check_out_wdg.refresh_shot_list()
+        else:
+            self.check_in_wdg.update_resolved_path()
 
 
 
@@ -124,8 +126,13 @@ class CheckInWidget(QtWidgets.QWidget):
         self.update_resolved_path()
 
     def update_resolved_path(self):
-        resolved_path = shot_utils.get_resolved_file_path(self.shot_name_le.text(), shot_utils.get_extension_from_type(self.get_file_type()))
-        if not resolved_path:
+        shot_name = self.shot_name_le.text()
+        if shot_name:
+            version = shot_utils.get_new_shot_version(shot_name)
+            file_name = shot_name + "_" + version
+            extension = shot_utils.get_extension_from_type(self.get_file_type())
+            resolved_path = shot_utils.get_resolved_file_path(file_name, extension)
+        else:
             resolved_path = "<shot name not set>"
 
         self.resolved_path_label.setText(resolved_path)
@@ -136,6 +143,7 @@ class CheckInWidget(QtWidgets.QWidget):
             return
 
         shot_utils.save_shot(shot_name, self.get_file_type())
+        self.update_resolved_path()
 
     def get_file_type(self):
         #file type determined by which radio button checked
