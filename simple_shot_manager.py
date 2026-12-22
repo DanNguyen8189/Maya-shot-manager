@@ -65,6 +65,9 @@ class ShotManagerUi(QtWidgets.QDialog):
         main_layout.addWidget(self.tab_wdg)
         main_layout.addLayout(repo_layout)
 
+        main_layout.addStretch()
+
+ 
     def create_connections(self):
         self.tab_wdg.currentChanged.connect(self.on_tab_changed)
         self.check_out_wdg.shot_loaded.connect(
@@ -101,9 +104,14 @@ class CheckInWidget(QtWidgets.QWidget):
         file_type_layout.addWidget(self.maya_binary_rb)
         file_type_layout.addStretch()
 
+
         options_layout = QtWidgets.QFormLayout()
         options_layout.addRow("Shot Name: ", shot_path_layout)
         options_layout.addRow("", file_type_layout)
+
+        self.status_label = QtWidgets.QLabel()
+        self.status_label.setWordWrap(True)
+        # self.status_label.hide()
 
         self.check_in_btn = QtWidgets.QPushButton("Check In")
         btn_layout = QtWidgets.QHBoxLayout()
@@ -114,6 +122,7 @@ class CheckInWidget(QtWidgets.QWidget):
         main_layout.addLayout(options_layout)
         main_layout.addStretch()
         main_layout.addLayout(btn_layout)
+        main_layout.addWidget(self.status_label)
 
         # update resolved path as user types in the shot's name
         self.shot_name_le.textChanged.connect(self.update_resolved_path)
@@ -148,6 +157,9 @@ class CheckInWidget(QtWidgets.QWidget):
             self.update_resolved_path()
             # self.resolved_path_label.setText(saved_shot)
             om.MGlobal.displayInfo("Shot Saved: {0}".format(saved_shot))
+            self.status_label.setText("Shot Saved: {0}".format(saved_shot))
+        else:
+            self.status_label.setText("Shot failed to save: {0}".format(shot_name))
 
     def get_file_type(self):
         #file type determined by which radio button checked
