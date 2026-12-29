@@ -46,6 +46,12 @@ def get_unresolved_file_path(file_name, extension):
 # def get_shot_version(file_name):
 
 
+'''
+Saves a shot to the file system.
+Saves both the maya file and metadata, returns the path to the 
+saved maya file, returns none of either the maya file or meta file 
+fails to save
+'''
 def save_shot(shot_name, file_type="mayaAscii"):
     shot_dir_path = get_resolved_shot_dir_path()
     if not os.path.exists(shot_dir_path):
@@ -55,8 +61,10 @@ def save_shot(shot_name, file_type="mayaAscii"):
     if file_type != "mayaAscii":
         file_type = "mayaBinary"
 
+    
     extension = get_extension_from_type(file_type)
     version = get_new_shot_version(shot_name)
+    print("new_version:", version)
     file_name = shot_name + "_" + version
 
     shot_data = {
@@ -145,25 +153,6 @@ def load_shot(file_path, loaded_ref_nodes=[], force_overwrite=False):
         print("Loading reference: {0}".format(ref_node))
         cmds.file(loadReference=ref_node)
     return True
-
-# def get_shot_list():
-#     ext = ".{0}".format(META_EXT)
-#     ext_length = len(ext)
-
-#     shot_list = []
-#     # shot_dir_path = get_resolved_shot_dir_path()
-#     shot_dir = Path(get_resolved_shot_dir_path())
-#     if not shot_dir.exists():
-#         om.MGlobal.displayError(
-#             "Shots directory does not exist: {0}".format(shot_dir)
-#         )
-#         return []
-
-#     return [
-#         [meta_file.stem, str(meta_file)]
-#         for meta_file in shot_dir.glob("*/*.meta")
-#         if meta_file.is_file()
-#     ]
 
 def get_shot_list():
     shot_list = []

@@ -70,9 +70,11 @@ class ShotManagerUi(QtWidgets.QDialog):
  
     def create_connections(self):
         self.tab_wdg.currentChanged.connect(self.on_tab_changed)
+        
         self.check_out_wdg.shot_loaded.connect(
             self.check_in_wdg.shot_name_le.setText
         )
+        self.check_out_wdg.check_in_requested.connect(self.show_check_in_tab)
 
     def on_tab_changed(self, index):
         #refresh shot list whenever user switches to the checkout tab
@@ -80,6 +82,11 @@ class ShotManagerUi(QtWidgets.QDialog):
             self.check_out_wdg.refresh_shot_list()
         else:
             self.check_in_wdg.update_resolved_path()
+
+    def show_check_in_tab(self):
+        self.check_in_wdg.shot_name_le.clear()  # clear last shot's name in case
+        self.tab_wdg.setCurrentWidget(self.check_in_wdg)
+        self.check_in_wdg.shot_name_le.setFocus()
 
 
 
@@ -174,6 +181,7 @@ class CheckOutWidget(QtWidgets.QWidget):
 
     shot_loaded = QtCore.Signal(str) #signal declaration for setting checkin page.
     # to be connected to a method on checkin
+    check_in_requested = QtCore.Signal()
 
     def __init__(self, parent=None):
         super(CheckOutWidget, self).__init__(parent)
@@ -294,6 +302,67 @@ class CheckOutWidget(QtWidgets.QWidget):
 
         # shot_utils.load_shot(file_path, loaded_ref_nodes, force_overwrite)
         
+        if cmds.file(query=True, modified=True) and not force_overwrite:
+            choice = QtWidgets.QMessageBox.question(
+                self,
+                "Unsaved changes",
+                "Save changes before opening another shot?",
+                QtWidgets.QMessageBox.Save
+                | QtWidgets.QMessageBox.Discard
+                | QtWidgets.QMessageBox.Cancel,
+                QtWidgets.QMessageBox.Cancel,
+            )
+
+            if choice == QtWidgets.QMessageBox.Cancel:
+                return
+
+            if choice == QtWidgets.QMessageBox.Save:
+                # if not cmds.file(query=True, sceneName=True):
+                #     cmds.warning("Save the untitled scene first.")
+                #     return
+                if not cmds.file(query=True, sceneName=True):
+                    QtWidgets.QMessageBox.information(
+                        self,
+                        "Untitled shot",
+                        "Please check in untitled scene before checking out a new shot",
+                    )
+                    # switches to check in tab
+                    self.check_in_requested.emit()
+                    return
+                try:
+                    # cmds.file(save=True)
+                    full_shot_name = cmds.file(q=True, sn=True, shn=True)
+                    shot_name = shot_utils.get_base_shot_name(full_shot_name)
+                    # print("full shot name: ", full_shot_name)
+                    # print("shot_name: ", shot_name)
+                    file_type = cmds.file(q=True, type=True)
+                    # file_name = ""
+                    # if shot_name:
+                    #     version = shot_utils.get_new_shot_version(shot_name)
+                    #     file_name = shot_name + "_" + version
+
+                    saved_shot = shot_utils.save_shot(shot_name, file_type[0])
+                    # print(file_name, file_type)
+                    if saved_shot is None:
+                        # self.resolved_path_label.setText(saved_shot)
+                        QtWidgets.QMessageBox.warning(
+                            self,
+                            "Save failed",
+                            "The current shot could not be saved, Check the Script Editor for details.",
+                        )
+                        return
+                    else:
+                        om.MGlobal.displayInfo("Shot Saved: {0}".format(saved_shot))
+
+                except RuntimeError as error:
+                    cmds.warning(f"Could not save scene: {error}")
+                    return
+
+                if cmds.file(query=True, modified=True):
+                    return
+            else:
+                force_overwrite = True   
+
         # after a successful checkout, tell QT to call settext whenever signal is emitted
         if file_path and shot_utils.load_shot(
             file_path, loaded_ref_nodes, force_overwrite
