@@ -1,0 +1,30 @@
+# Maya Shot Manager
+
+## What is it?
+
+This is a simple shot manager for maya pipeline production pipelines!
+![alt text](image-1.png)
+
+This application allows artists to automatically check in versioned saves of their work with a standard naming convention <name-of-scene>_v<3-digit-version-number> for ex: scene3_v003. Each version of the same scene is saved into the same folder
+
+On checkout, the user gets to
+ - choose the scene and its version that they want to open 
+ - whether to import references
+ - whether to forcefully close the unsaved scene they currently have open
+ - save the current unsaved scene under a different name
+
+Each version is saved with its own metadata file which contains info on author, file extension, whether certain references are imported or not.
+
+## How to run
+These are python scripts that can be run directly in the Maya script editor.
+Copy and paste them into Maya
+- Windows -> General Editors -> Script Editor
+- Create a new tab for each of the files, and copy and paste them in. Remember to save them into the Maya/2027/scripts folder!
+- Remove this line from simple_shot_manager.py: 
+```
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+```
+    - This was added in order to run the scripts locally using the Maya Python VSCode extension by Nils Soderman 
+
+- Click the arrow icon with simple_shot_manager.py tab active to run
+
